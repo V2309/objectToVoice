@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trợ lý ảo Bin - Người khiếm thị</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.4.1/socket.io.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-dark: #1e40af;
+            --secondary-color: #60a5fa;
+            --accent-color: #f59e0b;
+            --bg-gradient: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            --card-bg: rgba(30, 41, 59, 0.8);
+            --dark-overlay: rgba(17, 24, 39, 0.8);
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            color: #f3f4f6;
+            transition: all 0.3s ease;
+        }
+        
+        .app-container {
+            max-width: 1000px;
+            padding: 2rem;
+            margin: 0 auto;
+        }
+        
+        .app-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeIn 1s ease-out;
+        }
+        
+        .app-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .app-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto 1.5rem;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        /* Voice visualizer */
+        .voice-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        
+        .microphone-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin-bottom: 1rem;
+        }
+        
+        .microphone-icon {
+            position: absolute;
+            font-size: 48px;
+            color: var(--secondary-color);
+            z-index: 2;
+            animation: pulse 2s infinite;
+        }
+        
+        .microphone-ring {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid var(--secondary-color);
+            opacity: 0.7;
+            animation: expand 2s infinite;
+        }
+        
+        .wave-container {
+            width: 300px;
+            height: 80px;
+            position: relative;
+            margin: 0 auto;
+        }
+        
+        .sound-wave {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            gap: 3px;
+        }
+        
+        .sound-wave .bar {
+            width: 6px;
+            background-color: var(--secondary-color);
+            border-radius: 3px;
+            animation: sound-wave-animation 0.5s infinite alternate;
+        }
+        
+        .sound-wave .bar:nth-child(1) { animation-delay: 0.0s; height: 10%; }
+        .sound-wave .bar:nth-child(2) { animation-delay: 0.1s; height: 20%; }
+        .sound-wave .bar:nth-child(3) { animation-delay: 0.2s; height: 30%; }
+        .sound-wave .bar:nth-child(4) { animation-delay: 0.3s; height: 40%; }
+        .sound-wave .bar:nth-child(5) { animation-delay: 0.4s; height: 50%; }
+        .sound-wave .bar:nth-child(6) { animation-delay: 0.5s; height: 60%; }
+        .sound-wave .bar:nth-child(7) { animation-delay: 0.4s; height: 75%; }
+        .sound-wave .bar:nth-child(8) { animation-delay: 0.3s; height: 90%; }
+        .sound-wave .bar:nth-child(9) { animation-delay: 0.2s; height: 80%; }
+        .sound-wave .bar:nth-child(10) { animation-delay: 0.1s; height: 70%; }
+        .sound-wave .bar:nth-child(11) { animation-delay: 0.0s; height: 60%; }
+        .sound-wave .bar:nth-child(12) { animation-delay: 0.1s; height: 50%; }
+        .sound-wave .bar:nth-child(13) { animation-delay: 0.2s; height: 40%; }
+        .sound-wave .bar:nth-child(14) { animation-delay: 0.3s; height: 30%; }
+        .sound-wave .bar:nth-child(15) { animation-delay: 0.4s; height: 20%; }
+        
+        .status-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: white;
+            margin-top: 1rem;
+            text-align: center;
+            min-height: 30px;
+        }
+        
+        /* Video container */
+        .video-section {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin: 0 auto;
+        }
+        
+        .video-card {
+            width: 100%;
+            max-width: 640px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            position: relative;
+            animation: slideUp 0.8s ease-out;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .video-header {
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .video-title {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            aspect-ratio: 16/9;
+        }
+        
+        #video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--dark-overlay);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .video-container:hover .video-overlay {
+            opacity: 1;
+        }
+        
+        .fps-display {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #ef4444;
+            margin-right: 8px;
+            box-shadow: 0 0 0 rgba(239, 68, 68, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        .status-indicator.active {
+            background-color: #10b981;
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
+        }
+        
+        /* Alert Warnings */
+        .warning-banner {
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            color: #7f1d1d;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 1rem 0;
+            display: none;
+            animation: alertPulse 1.5s infinite;
+            font-weight: 500;
+            width: 100%;
+            max-width: 640px;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+        
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            justify-content: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            color: white;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #ef4444, #f87171);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            color: white;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(to right, #dc2626, #ef4444);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
+        }
+        
+        .btn-primary:disabled, .btn-danger:disabled {
+            opacity: 0.6;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        /* Help section */
+        .help-section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .help-title {
+            font-size: 1.5rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .command-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        
+        .command-item {
+            background: rgba(30, 58, 138, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .command-item:hover {
+            background: rgba(30, 58, 138, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        .command-icon {
+            background: rgba(59, 130, 246, 0.3);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--secondary-color);
+            font-size: 1.2rem;
+        }
+        
+        .command-text {
+            flex: 1;
+        }
+        
+        .command-name {
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        
+        .command-desc {
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+        
+        #loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            display: none;
+        }
+        
+        /* Animations */
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(96, 165, 250, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(96, 165, 250, 0);
+            }
+        }
+        
+        @keyframes expand {
+            0% {
+                transform: scale(1);
+                opacity: 0.7;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.3;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 0.7;
+            }
+        }
+        
+        @keyframes sound-wave-animation {
+            0% {
+                height: 10%;
+            }
+            100% {
+                height: 100%;
+            }
+        }
+        
+        @keyframes alertPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 1rem;
+            }
+            
+            .command-list {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .inactive-wave .bar {
+            animation-play-state: paused;
+            height: 5px !important;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(59, 130, 246, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">
+            <h1 class="app-title">Trợ lý ảo Bin</h1>
+            <p class="app-subtitle">Hỗ trợ thông báo, nhận diện vật thể và thông tin cho người khiếm thị</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="voice-section">
+                <div class="microphone-container">
+                    <i class="bi bi-mic-fill microphone-icon"></i>
+                    <div class="microphone-ring"></div>
+                </div>
+                
+                <div class="wave-container">
+                    <div class="sound-wave inactive-wave" id="sound-wave">
+                        <!-- 15 bars for the sound wave effect -->
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                </div>
+                
+                <div class="status-text" id="status-text">Đang chờ lệnh...</div>
+            </div>
+            
+            <div id="crowd-warning" class="warning-banner text-center">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> Cảnh báo đám đông: <span id="people-count">0</span> người xung quanh!
+            </div>
+            
+            <div class="video-section">
+                <div class="video-card">
+                    <div class="video-header">
+                        <div class="video-title">
+                            <div class="status-indicator" id="connection-status"></div>
+                            <span>Camera nhận diện</span>
+                        </div>
+                        <div class="video-actions">
+                            <i class="bi bi-eye"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="video-container">
+                        <div id="loading-spinner" class="spinner-border text-light" role="status">
+                            <span class="visually-hidden">Đang tải...</span>
+                        </div>
+                        <img id="video-feed" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Video feed">
+                        <div class="fps-display" id="fps-counter">0 FPS</div>
+                        
+                        <div class="video-overlay">
+                            <div class="btn btn-primary start-detection">
+                                <i class="bi bi-play-fill"></i> Xem trực tiếp
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button id="start-detection" class="btn btn-primary">
+                    <i class="bi bi-camera-video-fill"></i> Bắt đầu nhận diện
+                </button>
+                <button id="stop-detection" class="btn btn-danger" disabled>
+                    <i class="bi bi-stop-circle-fill"></i> Dừng nhận diện
+                </button>
+            </div>
+            
+            <div class="help-section">
+                <h3 class="help-title">
+                    <i class="bi bi-info-circle-fill text-info"></i> 
+                    Các lệnh giọng nói
+                </h3>
+                
+                <div class="command-list">
+                    <div class="command-item">
+                        <div class="command-icon">
+                            <i class="bi bi-camera-video"></i>
+                        </div>
+                        <div class="command-text">
+                            <div class="command-name">"Nhận diện"</div>
+                            <div class="command-desc">Bắt đầu phát hiện đối tượng xung quanh</div>
+                        </div>
+                    </div>
+                    
+                    <div class="command-item">
+                        <div class="command-icon">
+                            <i class="bi bi-stop-circle"></i>
+                        </div>
+                        <div class="command-text">
+                            <div class="command-name">"Dừng nhận diện"</div>
+                            <div class="command-desc">Tạm dừng quá trình nhận diện</div>
+                        </div>
+                    </div>
+                    
+                    <div class="command-item">
+                        <div class="command-icon">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+                        <div class="command-text">
+                            <div class="command-name">"Lịch âm"</div>
+                            <div class="command-desc">Xem ngày tháng âm lịch hiện tại</div>
+                        </div>
+                    </div>
+                    
+                    <div class="command-item">
+                        <div class="command-icon">
+                            <i class="bi bi-cloud-sun"></i>
+                        </div>
+                        <div class="command-text">
+                            <div class="command-name">"Thời tiết"</div>
+                            <div class="command-desc">Thông tin thời tiết tại vị trí của bạn</div>
+                        </div>
+                    </div>
+                    
+                    <div class="command-item">
+                        <div class="command-icon">
+                            <i class="bi bi-geo-alt"></i>
+                        </div>
+                        <div class="command-text">
+                            <div class="command-name">"Tôi đang ở đâu"</div>
+                            <div class="command-desc">Xác định vị trí hiện tại của bạn</div>
+                        </div>
+                    </div>
+                    
+                    <div class="command-item">
+                        <div class="command-icon">
+                            <i class="bi bi-power"></i>
+                        </div>
+                        <div class="command-text">
+                            <div class="command-name">"Tạm biệt"</div>
+                            <div class="command-desc">Tạm dừng trợ lý ảo</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * Camera Manager
+     * Handles WebSocket video streaming and performance optimization
+     */
+    class CameraManager {
+        constructor(videoElement, statusElement, fpsElement, loadingElement) {
+            this.videoElement = videoElement;
+            this.statusElement = statusElement;
+            this.fpsElement = fpsElement;
+            this.loadingElement = loadingElement;
+            this.socket = null;
+            this.isConnected = false;
+            this.frameReceived = false;
+            this.lastFrameTime = performance.now();
+            this.frameCounter = 0;
+            this.lastFpsUpdate = performance.now();
+            this.fpsUpdateInterval = 1000; // Update FPS every second
+            this.frameTimestamps = [];
+            this.throttleTimer = null; // Biến điều tiết tốc độ khung hình
+            this.voiceListening = false; // Trạng thái nghe giọng nói
+            
+            // Chuẩn bị khung hình trước để giảm độ trễ khi lần đầu hiển thị
+            this.initializeImageRenderPipeline();
+        }
+        
+        /**
+         * Khởi tạo các tài nguyên cần thiết cho việc hiển thị nhanh
+         */
+        initializeImageRenderPipeline() {
+            // Khởi tạo bộ đệm hình ảnh để tăng tốc độ render
+            this.imageCache = new Image();
+            this.imageCache.onload = () => {
+                // Pre-warm renderer
+                if (this.videoElement) {
+                    this.videoElement.src = this.imageCache.src;
+                }
+            };
+            
+            // Cài đặt nén ảnh chất lượng web
+            if (typeof createImageBitmap !== 'undefined') {
+                this.supportImageBitmap = true;
+            } else {
+                this.supportImageBitmap = false;
+            }
+        }
+
+        /**
+         * Connect to the WebSocket server
+         */
+        connect() {
+            // Create WebSocket connection
+            this.socket = io.connect(window.location.origin, {
+                reconnection: true,
+                reconnectionAttempts: 5,
+                reconnectionDelay: 1000
+            });
+
+            // Set up event listeners
+            this.setupSocketEvents();
+            
+            // Log connection info
+            console.log("Server status:", "connected");
+        }
+
+        /**
+         * Set up WebSocket event listeners
+         */
+        setupSocketEvents() {
+            this.socket.on('connect', () => {
+                console.log('Connected to server');
+                this.isConnected = true;
+                this.updateConnectionStatus(true);
+            });
+
+            this.socket.on('disconnect', () => {
+                console.log('Disconnected from server');
+                this.isConnected = false;
+                this.updateConnectionStatus(false);
+            });
+
+            this.socket.on('connect_error', (error) => {
+                console.error('Connection error:', error);
+                this.isConnected = false;
+                this.updateConnectionStatus(false);
+            });
+
+            this.socket.on('video_frame', (data) => {
+                this.frameReceived = true;
+                this.loadingElement.style.display = 'none';
+                
+                // Thêm throttling cho khung hình để tránh quá tải khi server gửi quá nhiều
+                if (!this.throttleTimer) {
+                    this.updateVideoFeed(data.image);
+                    this.calculateFrameRate();
+                    
+                    // Giới hạn tốc độ cập nhật khung hình ở phía client để đồng bộ với màn hình
+                    this.throttleTimer = setTimeout(() => {
+                        this.throttleTimer = null;
+                    }, 1000/60); // Giới hạn ở 60fps
+                }
+            });
+
+            this.socket.on('server_status', (data) => {
+                console.log('Server status:', data.status);
+            });
+            
+            // Lắng nghe trạng thái mic
+            this.socket.on('voice_status', (data) => {
+                // Phát hiện trạng thái mic và thông báo ra ngoài
+                if (data.status === 'listening') {
+                    this.voiceListening = true;
+                } else if (data.status === 'idle') {
+                    this.voiceListening = false;
+                }
+                
+                // Chuyển tiếp sự kiện ra bên ngoài
+                const voiceEvent = new CustomEvent('voice_status_change', {
+                    detail: {
+                        status: data.status,
+                        isListening: this.voiceListening
+                    }
+                });
+                document.dispatchEvent(voiceEvent);
+            });
+
+            // Lắng nghe trạng thái nhận diện
+            this.socket.on('detection_status', (data) => {
+                if (data.status === 'stopped') {
+                    this.loadingElement.style.display = 'none';
+                    this.videoElement.src = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+                    this.fpsElement.textContent = "0 FPS";
+                    console.log("Nhận diện đã dừng từ server");
+                }
+            });
+        }
+
+        /**
+         * Start object detection
+         */
+        startDetection() {
+            if (this.isConnected) {
+                this.socket.emit('start_detection');
+            } else {
+                console.error('Not connected to server');
+                alert('Lỗi kết nối đến máy chủ. Vui lòng thử lại.');
+                this.loadingElement.style.display = 'none';
+            }
+        }
+
+        /**
+         * Stop object detection
+         */
+        stopDetection() {
+            this.socket.emit('stop_detection');
+            this.loadingElement.style.display = 'none';
+            // Reset video feed to placeholder
+            this.videoElement.src = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+            this.fpsElement.textContent = "0 FPS";
+        }
+
+        /**
+         * Update the connection status indicator
+         */
+        updateConnectionStatus(connected) {
+            if (connected) {
+                this.statusElement.classList.add('active');
+            } else {
+                this.statusElement.classList.remove('active');
+            }
+        }
+
+        /**
+         * Update the video feed with a new frame
+         */
+        updateVideoFeed(imageData) {
+            // Sử dụng requestAnimationFrame để đồng bộ với tốc độ làm mới màn hình
+            requestAnimationFrame(() => {
+                // Sử dụng thuộc tính 'src' thay vì setAttribute để tăng hiệu suất
+                this.videoElement.src = `data:image/jpeg;base64,${imageData}`;
+            });
+        }
+
+        /**
+         * Calculate and display frame rate
+         */
+        calculateFrameRate() {
+            const now = performance.now();
+            this.frameCounter++;
+            
+            // Store timestamp for sliding window FPS calculation
+            this.frameTimestamps.push(now);
+            
+            // Remove timestamps older than 1 second
+            while (this.frameTimestamps.length > 0 && 
+                this.frameTimestamps[0] < now - 1000) {
+                this.frameTimestamps.shift();
+            }
+            
+            // Update FPS display at regular intervals
+            if (now - this.lastFpsUpdate > this.fpsUpdateInterval) {
+                // Calculate FPS based on number of frames in the last second
+                const fps = this.frameTimestamps.length;
+                
+                // Update the FPS counter
+                this.fpsElement.textContent = `${fps} FPS`;
+                
+                // Reset for next interval
+                this.lastFpsUpdate = now;
+                this.frameCounter = 0;
+            }
+        }
+        
+        /**
+         * Check if voice recognition is currently listening
+         */
+        isListening() {
+            return this.voiceListening;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const videoFeed = document.getElementById('video-feed');
+        const connectionStatus = document.getElementById('connection-status');
+        const startButton = document.getElementById('start-detection');
+        const stopButton = document.getElementById('stop-detection');
+        const crowdWarning = document.getElementById('crowd-warning');
+        const peopleCount = document.getElementById('people-count');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const fpsCounter = document.getElementById('fps-counter');
+        const statusText = document.getElementById('status-text');
+        const soundWave = document.getElementById('sound-wave');
+        
+        // Shared state
+        let isListening = false;
+        
+        // Function to control microphone animation
+        function toggleMicAnimation(listening) {
+            if(listening) {
+                soundWave.classList.remove('inactive-wave');
+                statusText.textContent = 'Đang nghe...';
+                isListening = true;
+            } else {
+                soundWave.classList.add('inactive-wave');
+                statusText.textContent = 'Đang chờ lệnh...';
+                isListening = false;
+            }
+        }
+        
+        // Function to show toast notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast show';
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        // Camera manager from external file
+        const cameraManager = new CameraManager(
+            videoFeed, 
+            connectionStatus, 
+            fpsCounter,
+            loadingSpinner
+        );
+        
+        // Connect to WebSocket server
+        cameraManager.connect();
+        
+        // Set up voice status handling
+        cameraManager.socket.on('voice_status', function(data) {
+            if (data.status === 'listening') {
+                toggleMicAnimation(true);
+            } else if (data.status === 'processing') {
+                statusText.textContent = 'Đang xử lý...';
+            } else if (data.status === 'idle') {
+                toggleMicAnimation(false);
+            }
+        });
+        
+        // Set up crowd alert handling
+        cameraManager.socket.on('crowd_alert', function(data) {
+            peopleCount.textContent = data.count;
+            crowdWarning.style.display = 'block';
+            
+            // Activate microphone animation briefly
+            toggleMicAnimation(true);
+            
+            // Hide the warning after 5 seconds
+            setTimeout(() => {
+                crowdWarning.style.display = 'none';
+                if (!isListening) {
+                    toggleMicAnimation(false);
+                }
+            }, 5000);
+        });
+        
+        // Button event listeners
+        startButton.addEventListener('click', function() {
+            startButton.disabled = true;
+            stopButton.disabled = false;
+            loadingSpinner.style.display = 'block';
+            cameraManager.startDetection();
+            
+            // Show animation briefly when starting detection
+            toggleMicAnimation(true);
+            setTimeout(() => {
+                if (!isListening) {
+                    toggleMicAnimation(false);
+                }
+            }, 2000);
+        });
+        
+        stopButton.addEventListener('click', function() {
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            loadingSpinner.style.display = 'none';
+            cameraManager.stopDetection();
+            toggleMicAnimation(false);
+            showToast('Đã dừng nhận diện!');
+        });
+        
+        // Also make video overlay clickable for starting detection
+        document.querySelector('.video-overlay').addEventListener('click', function() {
+            if (!startButton.disabled) {
+                startButton.click();
+            }
+        });
+        
+        // Simulate voice activity periodically for visual feedback
+        setInterval(() => {
+            if (!isListening && Math.random() > 0.8) {
+                toggleMicAnimation(true);
+                setTimeout(() => {
+                    toggleMicAnimation(false);
+                }, 2000);
+            }
+        }, 5000);
+
+
+        // Send location when "ở đâu" command is detected
+        socket.on('voice_command', (data) => {
+            if (data.command.includes('ở đâu')) {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const lat = position.coords.latitude;
+                            const lon = position.coords.longitude;
+                            fetch('/send-location', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ lat, lon }),
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                console.log('Location shared:', data);
+                                locationDiv.textContent = `Location: ${data.address}`;
+                            })
+                            .catch(error => console.error('Location error:', error));
+                        },
+                        (error) => {
+                            console.error('Location error:', error);
+                            locationDiv.textContent = `Location: Error - ${error.message}`;
+                        }
+                    );
+                } else {
+                    locationDiv.textContent = `Location: Geolocation not supported`;
+                }
+            }
+        });
+        
+        // Handle location sharing
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    fetch('/send-location', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ lat, lon }),
+                    })
+                    .then(response => response.json())
+                    .then(data => console.log('Location shared:', data))
+                    .catch(error => console.error('Location error:', error));
+                },
+                (error) => {
+                    console.error('Location error:', error);
+                }
+            );
+        }
+    });
+    </script>
+</body>
+</html>
