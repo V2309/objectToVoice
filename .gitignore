@@ -16,3 +16,5 @@ Thumbs.db
 
 models/*.pt
 models/vosk-model-vn-0.4/
+*.pt
+models/vosk-model-vn-0.4/
